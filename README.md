@@ -1,65 +1,85 @@
 # Debian Home Server
 
-A personal Debian-based home server project focused on Linux administration, remote access, security hardening, system monitoring, and networking.
+A personal Debian-based home server project focused on Linux system administration, server security, remote access, networking, automation, and system monitoring.
 
-> This repository documents the personal Debian server and the configuration work performed on it. It is separate from the original 42 Born2beroot virtual-machine submission. Settings such as SSH port 22 and the physical server hardware belong to this personal server, not necessarily to the 42 VM.
+> This repository documents a personal Debian home server. It is separate from the original 42 Born2beroot virtual-machine submission. Configuration details such as SSH port 22 and physical hardware specifications belong to this personal server.
 
-## Overview
+## Project Overview
 
-The goal of this project is to turn a Debian machine into a manageable and secure home server while learning practical Linux system administration.
+The goal of this project is to configure and maintain a secure, manageable Debian home server while developing practical Linux system administration skills.
 
-The work documented here includes:
+The project covers:
 
-- Debian installation and package maintenance.
-- A dedicated non-root administration account (`yaabed`).
-- SSH remote administration and public-key authentication.
+- Debian installation and system maintenance.
+- Linux user and group management.
+- Administrative privileges using `sudo`.
+- Password security and password quality policies.
+- SSH remote administration.
+- SSH public-key authentication using Ed25519.
 - UFW firewall configuration.
-- Fail2ban protection for SSH.
-- Automatic security updates with `unattended-upgrades`.
+- Fail2ban intrusion protection.
+- Automatic security updates.
 - System and hardware monitoring.
-- Network-interface inspection and troubleshooting.
-- A place to document development tools installed on the server.
+- Network configuration and troubleshooting.
+- Development environment preparation.
+- Shell scripting and server administration automation documentation.
 
-## Server specifications
+## Server Specifications
 
-The following specifications were provided during project documentation. They should be rechecked if the hardware or installation changes.
+The following specifications were recorded during project setup. They should be rechecked if the hardware or installation changes.
 
-| Component | Reported specification |
+| Component | Specification |
 |---|---|
 | CPU | Intel Pentium P6200 |
-| CPU cores | 2 |
+| CPU Cores | 2 |
 | RAM | Approximately 1.8 GiB |
 | Swap | Approximately 1.9 GiB |
 | Storage | Approximately 465.8 GB |
 | Ethernet | 100 Mbps |
-| Operating system | Debian GNU/Linux 13.8 |
+| Operating System | Debian GNU/Linux 13.8 |
 | Kernel | 6.12.118 |
+| Network Interface | enp6s0 |
 
-Screenshots and command output are stored in [`docs/screenshots/`](docs/screenshots/).
+### System Information
 
-## Features and configuration
+![System information](docs/screenshots/system-info.png)
 
-### 1. Operating system and package management
+### Hardware Information
 
-- Debian GNU/Linux 13 (Trixie) is used as the server operating system.
-- APT repositories and package sources were configured.
-- The system and essential packages were updated.
-- The Linux kernel version is documented in the specifications section.
+![Hardware information](docs/screenshots/hardware.png)
 
-Useful commands:
+### Storage Information
+
+![Storage information](docs/screenshots/storage.png)
+
+## Features and Configuration
+
+### 1. Operating System and Package Management
+
+The server uses Debian GNU/Linux 13 (Trixie).
+
+APT is used to manage packages, install software, and maintain the system.
+
+Update package information and upgrade installed packages:
 
 ```bash
-cat /etc/os-release
-uname -r
 sudo apt update
 sudo apt upgrade
 ```
 
-### 2. User management
+Check operating system and kernel information:
 
-- A regular administration account named `yaabed` is configured.
-- The account is a member of the `sudo` group.
-- Administrative commands are run through `sudo` instead of using the root account for everyday work.
+```bash
+cat /etc/os-release
+uname -r
+hostnamectl
+```
+
+### 2. User and Group Management
+
+A dedicated administration account named `yaabed` is used for normal server administration.
+
+The account belongs to the `sudo` group, allowing authorized administrative operations without using the root account for everyday tasks.
 
 Useful commands:
 
@@ -67,113 +87,270 @@ Useful commands:
 id yaabed
 groups yaabed
 getent group sudo
+```
+
+Create a new user:
+
+```bash
+sudo adduser username
+```
+
+Add a user to the sudo group:
+
+```bash
+sudo usermod -aG sudo username
+```
+
+### 3. Sudo and Administrative Privileges
+
+`sudo` (Superuser Do) allows permitted users to execute administrative commands with elevated privileges.
+
+Instead of working continuously as root, an administrator can execute individual commands using `sudo`.
+
+Examples:
+
+```bash
+sudo apt update
+sudo systemctl restart ssh
+sudo ufw status
 sudo -l
 ```
 
-### 3. SSH remote access
+Important security practices:
 
-The personal server's SSH service is configured for remote administration.
+- Use a regular account for everyday activities.
+- Grant administrative privileges only to trusted users.
+- Avoid using root for routine operations.
+- Review sudo permissions when managing users.
+
+Inspect sudo permissions:
+
+```bash
+sudo -l
+getent group sudo
+sudo visudo
+```
+
+`visudo` safely edits the sudoers configuration and validates its syntax before saving.
+
+### 4. Password Security
+
+Strong passwords are an important part of server security.
+
+A good password should:
+
+- Be sufficiently long.
+- Avoid predictable words and personal information.
+- Avoid common password patterns.
+- Be unique to the server account.
+- Never be published in configuration files or Git repositories.
+
+Debian systems can use PAM (Pluggable Authentication Modules) to enforce password quality requirements.
+
+The `libpam-pwquality` package provides password quality checking.
+
+Install it if password quality enforcement is required:
+
+```bash
+sudo apt install libpam-pwquality
+```
+
+Inspect the configuration:
+
+```bash
+sudo nano /etc/security/pwquality.conf
+```
+
+Example policy settings:
+
+```ini
+minlen = 12
+minclass = 3
+maxrepeat = 3
+```
+
+These example settings require a minimum password length of 12 characters, at least three character classes, and limit repeated consecutive characters.
+
+Check the PAM configuration:
+
+```bash
+grep -n pwquality /etc/pam.d/common-password
+```
+
+> Password quality enforcement should only be described as enabled after verifying the installed package and active PAM configuration. Do not modify PAM settings without understanding their effect on account authentication.
+
+### 5. SSH Remote Administration
+
+OpenSSH Server provides encrypted remote administration.
 
 Documented configuration:
 
 - OpenSSH Server installed and enabled.
-- SSH service enabled at startup.
-- Ed25519 SSH key pair created for key-based authentication.
-- Public key installed for the intended remote account.
-- Direct root login over SSH disabled.
-- Password-based SSH authentication disabled after key-based access was tested.
-- SSH access tested from a separate client.
+- SSH service configured to start automatically.
+- Ed25519 SSH key pair created.
+- Public key installed for the intended account.
+- Direct root SSH login disabled.
+- Password-based SSH authentication disabled after testing key-based login.
 
-The personal server configuration described here uses port `22`. This is distinct from the 42 Born2beroot VM configuration, which was configured to use port `4242`.
+The personal server uses SSH port `22`. This is different from the original 42 Born2beroot VM configuration, which uses port `4242`.
 
-Useful commands:
+Inspect SSH:
 
 ```bash
 sudo systemctl status ssh --no-pager
 sudo sshd -t
 sudo sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication|pubkeyauthentication)'
-ss -tlnp | grep ssh
 ```
 
-Connect from a client:
+Connect from another machine:
 
 ```bash
 ssh yaabed@SERVER_IP
 ```
 
-If a non-default SSH port is configured, specify it with `-p PORT`.
+Generate an Ed25519 key on the client:
 
-**Security note:** Keep an existing SSH session open while testing a new key-based session. Do not disable password authentication until key-based login has been confirmed from another terminal.
+```bash
+ssh-keygen -t ed25519
+```
 
-### 4. Firewall — UFW
+Install the public key:
 
-UFW (Uncomplicated Firewall) is used to manage the server's host firewall.
+```bash
+ssh-copy-id yaabed@SERVER_IP
+```
 
-The documented personal-server setup allows SSH traffic on port `22`. Check the actual rules before relying on this description:
+Security note: Always test key-based login in a separate terminal before disabling password authentication. Keep an existing session open during SSH configuration changes.
+
+### 6. Firewall — UFW
+
+UFW (Uncomplicated Firewall) provides a simple interface for managing firewall rules.
+
+The personal server allows SSH traffic on port `22`, according to the documented setup.
+
+Inspect firewall rules:
 
 ```bash
 sudo ufw status verbose
 sudo ufw status numbered
 ```
 
-Only expose services that are intentionally used. If the SSH port changes, update the firewall rule before closing the current SSH session.
+Example of allowing SSH:
 
-### 5. Fail2ban
+```bash
+sudo ufw allow 22/tcp
+```
 
-Fail2ban is configured to help protect SSH against repeated failed authentication attempts.
+Enable the firewall:
+
+```bash
+sudo ufw enable
+```
+
+Remove a rule by its number:
+
+```bash
+sudo ufw status numbered
+sudo ufw delete RULE_NUMBER
+```
+
+> Always allow the correct SSH port before enabling or changing firewall rules on a remote server. Verify the actual firewall output before claiming that only specific ports are accessible.
+
+### 7. Fail2ban
+
+Fail2ban monitors authentication logs and can temporarily block IP addresses that repeatedly fail authentication.
+
+It helps reduce automated SSH password-guessing attempts.
 
 Reported SSH jail settings:
 
-| Setting | Value | Meaning |
+| Setting | Value | Description |
 |---|---:|---|
-| `maxretry` | 5 | Failed attempts allowed before a ban |
-| `findtime` | 600 seconds | Window in which failures are counted |
-| `bantime` | 600 seconds | Duration of the ban |
+| maxretry | 5 | Maximum failed attempts |
+| findtime | 600 seconds | Failure detection window |
+| bantime | 600 seconds | Temporary ban duration |
 
-Useful commands:
+Check the service:
 
 ```bash
 sudo systemctl status fail2ban --no-pager
+```
+
+Check all active jails:
+
+```bash
 sudo fail2ban-client status
+```
+
+Check the SSH jail:
+
+```bash
 sudo fail2ban-client status sshd
 ```
 
-### 6. Automatic security updates
+### 8. Automatic Security Updates
 
-`unattended-upgrades` was installed and configured using Debian's configuration tools to prepare the system for automatic security updates.
+`unattended-upgrades` helps automatically install configured package updates, including security updates.
 
-Useful checks:
+Check its service:
 
 ```bash
 sudo systemctl status unattended-upgrades --no-pager
+```
+
+Run a simulation:
+
+```bash
 sudo unattended-upgrade --dry-run --debug
 ```
 
-The dry-run command is useful for inspecting what the updater would do. Review the output and local configuration to confirm which repositories and update origins are enabled.
+The actual update origins and package selection depend on the Debian APT configuration.
 
-### 7. System monitoring tools
+### 9. System Monitoring
 
-The following interactive tools were installed and tested, as reported during setup:
+Several command-line tools were installed and tested to monitor server resources.
 
 | Tool | Purpose |
 |---|---|
-| `htop` | Interactive view of processes, CPU, memory, and system load |
-| `btop` | Interactive dashboard for CPU, RAM, network, storage, and processes |
-| `ncdu` | Interactive disk-usage analysis |
+| htop | Process and resource monitoring |
+| btop | Interactive system resource dashboard |
+| ncdu | Disk usage analysis |
 
-Run them with:
+#### htop
+
+![htop monitoring](docs/screenshots/htop.png)
+
+Run:
 
 ```bash
 htop
+```
+
+#### btop
+
+![btop monitoring](docs/screenshots/btop.png)
+
+Run:
+
+```bash
 btop
+```
+
+#### ncdu
+
+![Disk usage with ncdu](docs/screenshots/ncdu.png)
+
+Run:
+
+```bash
 sudo ncdu /
 ```
 
-### 8. Hardware and networking
+These utilities help inspect CPU usage, memory consumption, running processes, and disk usage.
 
-The `ethtool` utility is used to inspect Ethernet-interface properties.
+### 10. Networking and Hardware Inspection
 
-Reported interface name: `enp6s0`.
+The reported Ethernet interface is `enp6s0`.
 
 Useful commands:
 
@@ -185,32 +362,37 @@ ip route get 1.1.1.1
 sudo ethtool enp6s0
 ```
 
-These commands help identify:
+These commands help inspect:
 
-- Interface names and operational state.
-- IPv4/IPv6 addresses.
+- Network interfaces.
+- IP addresses.
 - MAC addresses.
-- Default gateway and routing decisions.
-- Link speed and duplex mode, when supported by the adapter and driver.
+- Default gateway.
+- Routing decisions.
+- Ethernet speed and duplex mode.
 
-### 9. Development environment
+#### Network Configuration
 
-The following tools were included in the installation plan. **Do not treat every item as installed unless it has been verified on the server.**
+![Network configuration](docs/screenshots/network.png)
 
-| Tool | Intended use | Status |
-|---|---|---|
-| Git | Version control | Verify on server |
-| Node.js | JavaScript runtime | Verify on server |
-| npm | JavaScript package manager | Verify on server |
-| Python 3 | Python development | Verify on server |
-| Python `venv` | Isolated Python environments | Verify on server |
-| GCC | C compiler | Verify on server |
-| G++ | C++ compiler | Verify on server |
-| MariaDB Server | Relational database server | Verify on server |
-| MariaDB Client | Database client | Verify on server |
-| React + Vite | Frontend development tooling | Project-level dependencies; verify separately |
+### 11. Development Environment
 
-To check common tools:
+The server is also intended to support development tools.
+
+| Tool | Purpose |
+|---|---|
+| Git | Version control |
+| Node.js | JavaScript runtime |
+| npm | JavaScript package manager |
+| Python 3 | Python development |
+| Python venv | Isolated Python environments |
+| GCC | C compiler |
+| G++ | C++ compiler |
+| MariaDB | Relational database |
+| React | Frontend library |
+| Vite | Frontend development server |
+
+Check installed tools:
 
 ```bash
 git --version
@@ -222,14 +404,12 @@ g++ --version
 mariadb --version
 ```
 
-React and Vite are generally installed as project dependencies, not as system-wide server services.
+> The development tools listed above are intended tools. Their installation status should be verified individually. React and Vite are normally project dependencies rather than system-wide services.
 
-## Repository structure
+## Repository Structure
 
 ```text
-.
-├── README.md
-├── .gitignore
+Born2beRoot-personal/
 ├── configs/
 │   └── examples/
 │       └── README.md
@@ -238,68 +418,70 @@ React and Vite are generally installed as project dependencies, not as system-wi
 │   ├── networking.md
 │   ├── security.md
 │   └── screenshots/
-│       └── .gitkeep
-└── scripts/
-    └── README.md
+│       ├── btop.png
+│       ├── fail2ban.png
+│       ├── hardware.png
+│       ├── htop.png
+│       ├── ncdu.png
+│       ├── network.png
+│       ├── security-updates.png
+│       ├── ssh and firewall.png
+│       ├── storage.png
+│       └── system-info.png
+├── scripts/
+│   └── README.md
+├── .gitignore
+└── README.md
 ```
 
-Only add real configuration files and scripts after reviewing them and removing secrets or machine-specific information.
+## Future Improvements
 
-## Future improvements
-
-These are ideas for future work, not features claimed as completed:
+Possible future improvements:
 
 - Cockpit for browser-based server administration.
 - Nginx for hosting web applications.
-- `tmux` for persistent terminal sessions.
-- DHCP reservation for a stable local IP address.
-- A domain name and HTTPS with Let's Encrypt.
-- Automated backups with tested restore procedures.
-- Service monitoring and alerting.
-- Docker for containerized workloads.
+- Domain name configuration.
+- HTTPS with Let's Encrypt.
+- DHCP reservation for a stable local IP.
+- Automated backups and restore testing.
+- Server monitoring and alerting.
+- Docker for containerized applications.
+- Automated administration scripts.
+- Improved logging and security auditing.
 
-## Screenshots
+## Security Considerations
 
-Add your own screenshots to `docs/screenshots/`. Suggested filenames:
+Never commit:
 
-- `system-info.png`
-- `hardware.png`
-- `storage.png`
-- `network.png`
-- `ssh.png`
-- `firewall.png`
-- `fail2ban.png`
-- `security-updates.png`
-- `htop.png`
-- `btop.png`
-- `ncdu.png`
+- Passwords.
+- Private SSH keys.
+- Authentication tokens.
+- Database credentials.
+- Sensitive environment files.
+- Unredacted logs.
+- Private network information that should not be public.
 
-Example:
-
-```md
-![Network configuration](docs/screenshots/network.png)
-```
-
-Do not include screenshots that expose passwords, private SSH keys, tokens, public IP addresses you do not want to disclose, or other sensitive information.
+Review all configuration files and screenshots before pushing changes to GitHub.
 
 ## Resources
 
 - [Debian Documentation](https://www.debian.org/doc/)
 - [Debian Administrator's Handbook](https://debian-handbook.info/)
 - [OpenSSH Manual](https://man.openbsd.org/ssh)
-- [UFW documentation](https://manpages.debian.org/ufw)
-- [Fail2ban documentation](https://www.fail2ban.org/)
-- [Unattended Upgrades documentation](https://wiki.debian.org/UnattendedUpgrades)
-- [Linux man-pages](https://man7.org/linux/man-pages/)
-- [ethtool manual](https://man7.org/linux/man-pages/man8/ethtool.8.html)
+- [UFW Manual](https://manpages.debian.org/ufw)
+- [Fail2ban Documentation](https://www.fail2ban.org/)
+- [Unattended Upgrades](https://wiki.debian.org/UnattendedUpgrades)
+- [Linux Manual Pages](https://man7.org/linux/man-pages/)
+- [ethtool Manual](https://man7.org/linux/man-pages/man8/ethtool.8.html)
 
-## AI usage
+## AI Usage
 
 AI assistance was used as a learning and documentation aid to:
 
-- Explain Linux commands and system-administration concepts.
-- Help troubleshoot package, SSH, firewall, and networking configuration.
-- Explain monitoring utilities and hardware information.
-- Organize project documentation and prepare a GitHub README structure.
+- Explain Linux commands and system administration concepts.
+- Troubleshoot package installation and system configuration.
+- Understand SSH, firewall, and networking.
+- Explain system monitoring tools.
+- Organize project documentation.
 
-Configuration and feature claims should reflect commands actually executed and verified on the server. The project owner is responsible for understanding and validating the final configuration.
+All configuration and feature claims should be validated against the actual server. The project owner is responsible for understanding and verifying the final configuration.
