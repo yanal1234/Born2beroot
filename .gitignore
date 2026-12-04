@@ -1,0 +1,36 @@
+# Private keys and credentials
+*.pem
+*.key
+id_rsa
+id_ed25519
+id_ecdsa
+*.ppk
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+
+# Backups and disk images
+*.vdi
+*.vmdk
+*.vhd
+*.qcow2
+*.img
+*.iso
+*.bak
+*.backup
+*.sql.gz
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
+.cache/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
